@@ -222,7 +222,7 @@ function fitAll() {
 
 window.addEventListener("resize", fitAll);
 
-const GEN_TEXT = "Gen 1-4";
+const GEN_TEXT = "Gen 1-6";
 
 form.addEventListener("submit", (e) => {
     e.preventDefault();
