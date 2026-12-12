@@ -21,6 +21,8 @@
     --text-win: #369f44;
     --text-lose: #e25a3b;
 
+    --suggest-hover: #e7e7e7;
+
     --white: #ffffff;
 }
 
@@ -116,9 +118,14 @@ h1 {
     justify-content: center;
 }
 
-#input-guess {
+.div-input {
+    position: relative;
     flex: 1;
     max-width: 360px;
+}
+
+#input-guess {
+    width: 100%;
     padding: 10px 15px;
     font-size: 1rem;
     border-radius: 5px;
@@ -129,6 +136,31 @@ h1 {
 #input-guess:focus {
     outline: 1px solid var(--miku);
     outline-offset: 0px;
+}
+
+#suggestList {
+    position: absolute;
+    top: 100%;
+    left: 0px;
+    right: 0px;
+    z-index: 10;
+    max-height: 240px;
+    overflow-y: auto;
+    margin: 2px 0px 0px;
+    padding: 0px;
+    list-style: none;
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+}
+#suggestList li {
+    padding: 8px 15px;
+    cursor: pointer;
+}
+#suggestList li:hover,
+#suggestList li.active {
+    background: var(--suggest-hover);
 }
 
 button {

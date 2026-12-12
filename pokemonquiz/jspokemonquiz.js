@@ -67,13 +67,15 @@ const message = document.getElementById("message");
 const rows = document.getElementById("guess-rows");
 const guessCount = document.getElementById("guessCount");
 const newGameButton = document.getElementById("btn-newGame");
-const dataList = document.getElementById("pokemonList");
+// const dataList = document.getElementById("pokemonList");
+const suggestList = document.getElementById("suggestList");
 const fairyToggle = document.getElementById("fairyToggle");
 const fairyText = document.getElementById("fairyText");
 const genText = document.getElementById("genText");
 
 document.getElementById("maxGuesses").textContent = MAX_GUESSES;
 
+/*
 const OPTION_TO_NAME = new Map();
 const OPTIONS = POKEMON.map((p) => {
     const nameText = `#${String(p.dex).padStart(3, "0")} ${p.name}`;
@@ -109,6 +111,100 @@ input.addEventListener("input", () => {
 });
 
 renderOptions("");
+*/
+const OPTIONS = POKEMON.map((p) => {
+    const nameText = `#${String(p.dex).padStart(3, "0")} ${p.name}`;
+
+    return { nameText, key: normalize(p.name), pokemon: p };
+});
+
+let activeIndex = -1;
+
+function renderSuggestions(text) {
+    const typed = normalize(text);
+    suggestList.innerHTML = "";
+    activeIndex = -1;
+
+    if(typed === "") {
+        suggestList.classList.add("hidden");
+        return;
+    }
+
+    for(const o of OPTIONS) {
+        if(!fairyInPlay(o.pokemon) || !o.key.includes(typed)) {
+            continue;
+        }
+
+        const li = document.createElement("li");
+        li.textContent = o.nameText;
+        li.dataset.name = o.pokemon.name;
+        li.addEventListener("mousedown", (e) => {
+            e.preventDefault();
+            pickSuggestion(li.dataset.name);
+        });
+        suggestList.appendChild(li);
+    }
+
+    if(suggestList.children.length === 0) {
+        suggestList.classList.add("hidden");
+    }
+    else {
+        suggestList.classList.remove("hidden");
+    }
+}
+
+function hideSuggestions() {
+    suggestList.innerHTML = "";
+    suggestList.classList.add("hidden");
+    activeIndex = -1;
+}
+
+function pickSuggestion(name) {
+    input.value = name;
+    hideSuggestions();
+    input.focus();
+}
+
+function setActive(index) {
+    const items = suggestList.children;
+
+    if(activeIndex >= 0) {
+        items[activeIndex].classList.remove("active");
+    }
+    activeIndex = index;
+    items[activeIndex].classList.add("active");
+    items[activeIndex].scrollIntoView({block: "nearest"});
+}
+
+input.addEventListener("input", () => {
+    renderSuggestions(input.value);
+});
+
+input.addEventListener("keydown", (e) => {
+    const items = suggestList.children;
+
+    if(e.isComposing || items.length === 0) {
+        return;
+    }
+
+    if(e.key === "ArrowDown") {
+        e.preventDefault();
+        setActive((activeIndex + 1) % items.length);
+    }
+    else if(e.key === "ArrowUp") {
+        e.preventDefault();
+        setActive((activeIndex - 1 + items.length) % items.length);
+    }
+    else if(e.key === "Enter" && activeIndex >= 0) {
+        e.preventDefault();
+        pickSuggestion(items[activeIndex].dataset.name);
+    }
+    else if(e.key === "Escape") {
+        hideSuggestions();
+    }
+});
+
+input.addEventListener("blur", hideSuggestions);
 
 function typesOf(p) {
     return fairyOn ? p.fairy : p.beforeFairy;
@@ -136,7 +232,8 @@ function newGame() {
     guessButton.disabled = false;
     newGameButton.classList.add("hidden");
     input.value = "";
-    renderOptions("");
+    // renderOptions("");
+    hideSuggestions();
     input.focus();
 }
 
@@ -266,7 +363,8 @@ form.addEventListener("submit", (e) => {
     guessCount.textContent = guessed.size;
     renderRow(guess);
     input.value = "";
-    renderOptions("");
+    //renderOptions("");
+    hideSuggestions();
 
     if(guess.dex === answer.dex) {
         endGame(`Correct! It was ${answer.name}. Solved in ${guessed.size} / ${MAX_GUESSES}.`, "win");

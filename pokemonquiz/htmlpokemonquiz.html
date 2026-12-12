@@ -24,8 +24,14 @@
             </div>
     
             <form id="form-guess" autocomplete="off">
+                <!--
                 <input id="input-guess" list="pokemonList" placeholder="Enter a Pokemon name" required>
                 <datalist id="pokemonList"></datalist>
+                -->
+                <div class="div-input">
+                    <input id="input-guess" placeholder="Enter a Pokemon name" required>
+                    <ul id="suggestList" class="hidden"></ul>
+                </div>
                 <button type="submit" id="btn-guess">Guess</button>
             </form>
             <p id="message" class="message" role="status"></p>
