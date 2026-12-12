@@ -1,3 +1,9 @@
+const MAX_GUESSES = 10;
+
+const LAST_GEN5 = 649;
+const GEN_TEXT_FAIRY_OFF = "Gen 1-5";
+const GEN_TEXT = "Gen 1-6";
+
 if(typeof POKEMON_DATA === "undefined") {
     throw new Error("POKEMON_DATA not found");
 }
@@ -14,11 +20,10 @@ const POKEMON = POKEMON_DATA.map((p) => {
     };
 });
 
-const MAX_GUESSES = 10;
-
 function normalize(str) {
     return str
         .toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
         .replace(/♀/g, "f")
         .replace(/♂/g, "m")
         .replace(/[^a-z0-9]/g, "");
@@ -65,6 +70,7 @@ const newGameButton = document.getElementById("btn-newGame");
 const dataList = document.getElementById("pokemonList");
 const fairyToggle = document.getElementById("fairyToggle");
 const fairyText = document.getElementById("fairyText");
+const genText = document.getElementById("genText");
 
 document.getElementById("maxGuesses").textContent = MAX_GUESSES;
 
@@ -73,7 +79,7 @@ const OPTIONS = POKEMON.map((p) => {
     const nameText = `#${String(p.dex).padStart(3, "0")} ${p.name}`;
     OPTION_TO_NAME.set(nameText, p.name);
 
-    return { nameText, key: normalize(p.name) };
+    return { nameText, key: normalize(p.name), pokemon: p };
 });
 
 function renderOptions(text) {
@@ -81,6 +87,9 @@ function renderOptions(text) {
     dataList.innerHTML = "";
 
     for(const o of OPTIONS) {
+        if(!fairyInPlay(o.pokemon)) {
+            continue;
+        }
         if(typed === "" || o.key.includes(typed)) {
             const option = document.createElement("option");
             option.value = o.nameText;
@@ -105,8 +114,18 @@ function typesOf(p) {
     return fairyOn ? p.fairy : p.beforeFairy;
 }
 
+function fairyInPlay(p) {
+    return fairyOn || p.dex <= LAST_GEN5;
+}
+
+function currentGenText() {
+    return fairyOn ? GEN_TEXT : GEN_TEXT_FAIRY_OFF;
+}
+
 function newGame() {
-    answer = POKEMON[Math.floor(Math.random() * POKEMON.length)];
+    const pokemonPool = POKEMON.filter(fairyInPlay);
+    answer = pokemonPool[Math.floor(Math.random() * pokemonPool.length)];
+    genText.textContent = currentGenText();
     guessed = new Set();
     gameOver = false;
     dexHintsUsed = 0;
@@ -222,8 +241,6 @@ function fitAll() {
 
 window.addEventListener("resize", fitAll);
 
-const GEN_TEXT = "Gen 1-6";
-
 form.addEventListener("submit", (e) => {
     e.preventDefault();
 
@@ -232,8 +249,8 @@ form.addEventListener("submit", (e) => {
     const rawInput = input.value.trim();
     const guess = LOOKUP.get(normalize(rawInput));
 
-    if(!guess) {
-        setMessage(`"${rawInput}" is misspelled or not in this version (${GEN_TEXT}). Try again.`, "error");
+    if(!guess || !fairyInPlay(guess)) {
+        setMessage(`"${rawInput}" is misspelled or not in this version (${currentGenText()}). Try again.`, "error");
         input.select();
 
         return;
@@ -264,7 +281,7 @@ form.addEventListener("submit", (e) => {
 
 fairyToggle.addEventListener("change", () => {
     fairyOn = fairyToggle.checked;
-    fairyText.textContent = fairyOn ? "Fairy Type: ON (Gen 6+ Typing)" : "Fairy Type: OFF";
+    fairyText.textContent = fairyOn ? "Fairy Type: ON (Gen 6+ Typing)" : "Fairy Type: OFF (Gen 1-5 Pokemon Only)";
     newGame();
     setMessage("Pokemon Type Changed — New Game Started.");
 });
